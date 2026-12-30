@@ -1,0 +1,27 @@
+name: KeyboardButtons
+options:
+  bundleIdPrefix: com.alaaya
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  KeyboardButtons:
+    type: application
+    platform: iOS
+    sources: [KeyboardButtons]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.alaaya.keyboardbuttons
+        INFOPLIST_FILE: KeyboardButtons/Info.plist
+        CODE_SIGNING_ALLOWED: NO
+    dependencies:
+      - target: KeyboardButtonsKeyboard
+        embed: true
+  KeyboardButtonsKeyboard:
+    type: app-extension
+    platform: iOS
+    sources: [KeyboardButtonsKeyboard]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.alaaya.keyboardbuttons.keyboard
+        INFOPLIST_FILE: KeyboardButtonsKeyboard/Info.plist
+        CODE_SIGNING_ALLOWED: NO
