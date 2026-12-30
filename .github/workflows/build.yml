@@ -1,0 +1,56 @@
+name: Build KeyboardButtons (unsigned IPA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Runner label
+        default: macos-26-intel
+        type: string
+      deployment_target:
+        description: iOS deployment target
+        default: "15.0"
+        type: string
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: xcodebuild (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project KeyboardButtons.xcodeproj \
+            -scheme KeyboardButtons \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            IPHONEOS_DEPLOYMENT_TARGET=${{ inputs.deployment_target }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tee build.log | tail -40
+
+      - name: Package unsigned IPA
+        run: |
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
+          echo "APP=$APP"
+          mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          cd out && zip -qry KeyboardButtons-unsigned.ipa Payload && cd ..
+          cp out/KeyboardButtons-unsigned.ipa .
+          shasum -a 256 KeyboardButtons-unsigned.ipa | tee SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: keyboardbuttons-unsigned-ipa
+          path: |
+            KeyboardButtons-unsigned.ipa
+            SHA256SUMS.txt
+            build.log
